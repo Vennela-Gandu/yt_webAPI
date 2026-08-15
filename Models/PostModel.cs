@@ -16,6 +16,7 @@
 
 
 		public DateTime? PublishedDate { get; set; }
+		public int Views { get; set; }           // ✅ how many times the post has been opened
 		public int TotalCount { get; set; }
 	}
 	public class CategoryDto

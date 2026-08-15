@@ -36,6 +36,19 @@ public class PostController : ControllerBase
 		return Ok(await _repo.GetByCategoryAsync(page, pageSize, search, categoryId));
 	}
 
+	[HttpGet("trending")]
+	public async Task<IActionResult> Trending(int page = 1, int pageSize = 10, string search = null)
+	{
+		return Ok(await _repo.GetTrendingAsync(page, pageSize, search));
+	}
+
+	[HttpPost("{id}/view")]
+	public async Task<IActionResult> RecordView(int id)
+	{
+		await _repo.RecordViewAsync(id);
+		return Ok();
+	}
+
 	[HttpGet("getAllCategories")]
 	public async Task<IActionResult> GetAllCategories(string type)
 	{

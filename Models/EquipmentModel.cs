@@ -1,0 +1,29 @@
+namespace YouTubeCreator.Models
+{
+	public class EquipmentModel
+	{
+		public int EquipmentID { get; set; }
+		public string Title { get; set; }
+		public string ShortDescription { get; set; }
+		public string Description { get; set; }
+		public string? Keywords { get; set; }
+		public DateTime? PublishedDate { get; set; }
+		public string? Status { get; set; }              // Draft / Scheduled / Published (read-only, computed)
+		public string? CategoryIDs { get; set; }         // CSV of selected main + sub ids (write)
+		public List<EquipmentCategoryDto>? Categories { get; set; }  // attached categories (read)
+		public int TotalCount { get; set; }
+	}
+
+	public class EquipmentCategoryDto
+	{
+		public int CategoryID { get; set; }
+		public string Name { get; set; }
+		public int? ParentCategoryID { get; set; }       // null => main category, else sub
+	}
+
+	public class PagedEquipmentResponse
+	{
+		public int TotalCount { get; set; }
+		public List<EquipmentModel> Equipments { get; set; }
+	}
+}

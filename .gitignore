@@ -55,3 +55,15 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+/.vs/ProjectEvaluation
+/.vs/YouTubeCreator/config/applicationhost.config
+/.vs/YouTubeCreator/DesignTimeBuild/.dtbcache.v2
+/.vs/YouTubeCreator/FileContentIndex
+/.vs/YouTubeCreator/v17
+YouTubeCreator.csproj.user
+.vs/YouTubeCreator/CopilotIndices/17.14.878.3237/CodeChunks.db
+.vs/YouTubeCreator/CopilotIndices/17.14.878.3237/SemanticSymbols.db
+YouTubeCreator.csproj.user
+YouTubeCreator.csproj.user
+Properties/PublishProfiles/FolderProfile.pubxml.user
+Properties/PublishProfiles/FolderProfile.pubxml.user

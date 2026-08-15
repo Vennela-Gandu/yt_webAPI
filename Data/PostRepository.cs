@@ -89,6 +89,40 @@ public class PostRepository
 		};
 	}
 
+	public async Task<PagedPostResponse> GetTrendingAsync(int page, int pageSize, string search)
+	{
+		using IDbConnection con = _db.CreateConnection();
+		var param = new
+		{
+			PageNumber = page,
+			PageSize = pageSize,
+			Search = (string.IsNullOrWhiteSpace(search) ? null : search)
+		};
+		CommandType? commandType = CommandType.StoredProcedure;
+		string json = await con.QuerySingleAsync<string>("sp_Post_Trending", param, null, null, commandType);
+		if (string.IsNullOrWhiteSpace(json))
+		{
+			return new PagedPostResponse
+			{
+				TotalCount = 0,
+				Posts = new List<PostModel>()
+			};
+		}
+		List<PostModel> posts = JsonConvert.DeserializeObject<List<PostModel>>(json);
+		return new PagedPostResponse
+		{
+			TotalCount = (posts.Any() ? posts.First().TotalCount : 0),
+			Posts = posts
+		};
+	}
+
+	public async Task RecordViewAsync(int postId)
+	{
+		using IDbConnection con = _db.CreateConnection();
+		CommandType? commandType = CommandType.StoredProcedure;
+		await con.ExecuteAsync("sp_Post_RecordView", new { PostID = postId }, null, null, commandType);
+	}
+
 	public async Task<IEnumerable<PostModel>> GetByCategoryAsync(int categoryId)
 	{
 		using IDbConnection con = _db.CreateConnection();

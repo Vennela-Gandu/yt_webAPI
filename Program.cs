@@ -18,6 +18,7 @@ try
 	builder.Services.AddSingleton<DbConnectionFactory>();
 	builder.Services.AddScoped<UserRepository>();
 	builder.Services.AddScoped<PostRepository>();
+	builder.Services.AddScoped<EquipmentRepository>();
 
 	// CORS (Allow Angular SSR)
 	builder.Services.AddCors(options =>
