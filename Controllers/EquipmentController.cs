@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using YouTubeCreator.Models;
 
 [ApiController]
@@ -20,9 +21,9 @@ public class EquipmentController : ControllerBase
 	}
 
 	[HttpGet("list")]
-	public async Task<IActionResult> List(int page = 1, int pageSize = 50, string search = null, int? categoryId = null, bool publishedOnly = false)
+	public async Task<IActionResult> List(int page = 1, int pageSize = 50, string search = null, int? categoryId = null, bool publishedOnly = false, string author = null)
 	{
-		return Ok(await _repo.GetListAsync(page, pageSize, search, categoryId, publishedOnly));
+		return Ok(await _repo.GetListAsync(page, pageSize, search, categoryId, publishedOnly, author));
 	}
 
 	[HttpGet("{id}")]
@@ -35,19 +36,33 @@ public class EquipmentController : ControllerBase
 		}
 		return Ok(equipment);
 	}
-
 	[HttpPost("add")]
 	public async Task<IActionResult> Add(EquipmentModel equipment)
 	{
-		int id = await _repo.AddAsync(equipment);
-		return Ok(new { equipmentID = id });
+		try
+		{
+			int id = await _repo.AddAsync(equipment);
+			return Ok(new { equipmentID = id });
+		}
+		catch (SqlException ex)
+		{
+			// The procedure raises a readable message for a duplicate title.
+			return BadRequest(new { error = ex.Message });
+		}
 	}
 
 	[HttpPut("edit")]
 	public async Task<IActionResult> Edit(EquipmentModel equipment)
 	{
-		await _repo.UpdateAsync(equipment);
-		return Ok();
+		try
+		{
+			await _repo.UpdateAsync(equipment);
+			return Ok();
+		}
+		catch (SqlException ex)
+		{
+			return BadRequest(new { error = ex.Message });
+		}
 	}
 
 	[HttpDelete("{id}")]

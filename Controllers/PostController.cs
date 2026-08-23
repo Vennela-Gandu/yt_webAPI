@@ -1,7 +1,11 @@
 // YouTubeCreator, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null
 // PostController
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using YouTubeCreator.Models;
 
@@ -9,11 +13,22 @@ using YouTubeCreator.Models;
 [Route("api/post")]
 public class PostController : ControllerBase
 {
-	private readonly PostRepository _repo;
+	// Must match MAX_IMAGE_BYTES in the web app's upload adapter.
+	private const long MaxImageBytes = 5 * 1024 * 1024;
 
-	public PostController(PostRepository repo)
+	private static readonly HashSet<string> AllowedImageExtensions =
+		new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+		{
+			".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"
+		};
+
+	private readonly PostRepository _repo;
+	private readonly IWebHostEnvironment _env;
+
+	public PostController(PostRepository repo, IWebHostEnvironment env)
 	{
 		_repo = repo;
+		_env = env;
 	}
 
 	[HttpPost("add")]
@@ -30,10 +45,31 @@ public class PostController : ControllerBase
 		return Ok();
 	}
 
-	[HttpGet("category")]
-	public async Task<IActionResult> ByCategory(int page = 1, int pageSize = 10, string search = null, int? categoryId = null)
+	/// <summary>
+	/// The admin blog table. Includes scheduled posts, which the public list
+	/// endpoint deliberately hides.
+	/// </summary>
+	[HttpGet("adminList")]
+	public async Task<IActionResult> AdminList()
 	{
-		return Ok(await _repo.GetByCategoryAsync(page, pageSize, search, categoryId));
+		return Ok(await _repo.GetAdminListAsync());
+	}
+
+	[HttpDelete("{id:int}")]
+	public async Task<IActionResult> Delete(int id)
+	{
+		bool deleted = await _repo.DeleteAsync(id);
+		if (!deleted)
+		{
+			return NotFound(new { error = "That post no longer exists." });
+		}
+		return Ok();
+	}
+
+	[HttpGet("category")]
+	public async Task<IActionResult> ByCategory(int page = 1, int pageSize = 10, string search = null, int? categoryId = null, string author = null)
+	{
+		return Ok(await _repo.GetByCategoryAsync(page, pageSize, search, categoryId, author));
 	}
 
 	[HttpGet("trending")]
@@ -55,7 +91,47 @@ public class PostController : ControllerBase
 		return Ok(await _repo.GetAllAsync(type));
 	}
 
-	[HttpGet("{id}")]
+	// The CKEditor upload adapter in both the blog and the equipment editor
+	// POSTs the chosen image here and expects { url } back, so the saved
+	// content references a file instead of embedding base64.
+	[HttpPost("uploadImage")]
+	[RequestSizeLimit(MaxImageBytes + 1024)]
+	public async Task<IActionResult> UploadImage(IFormFile file)
+	{
+		if (file == null || file.Length == 0)
+		{
+			return BadRequest(new { error = "No image was received." });
+		}
+
+		if (file.Length > MaxImageBytes)
+		{
+			return BadRequest(new { error = "Image must be 5 MB or smaller." });
+		}
+
+		string extension = Path.GetExtension(file.FileName)?.ToLowerInvariant();
+		if (string.IsNullOrEmpty(extension) || !AllowedImageExtensions.Contains(extension))
+		{
+			return BadRequest(new { error = "Only JPG, PNG, GIF, WEBP and SVG images are allowed." });
+		}
+
+		// Never trust the client's file name — build our own.
+		string fileName = Guid.NewGuid().ToString("N") + extension;
+		string uploadRoot = Path.Combine(_env.WebRootPath ?? "wwwroot", "uploads");
+		Directory.CreateDirectory(uploadRoot);
+
+		string fullPath = Path.Combine(uploadRoot, fileName);
+		using (FileStream stream = new FileStream(fullPath, FileMode.Create))
+		{
+			await file.CopyToAsync(stream);
+		}
+
+		// Absolute URL: the editor content is served from the web app, which is
+		// a different origin than this API, so a relative path would not resolve.
+		string url = $"{Request.Scheme}://{Request.Host}/uploads/{fileName}";
+		return Ok(new { url });
+	}
+
+	[HttpGet("{id:int}")]
 	public async Task<IActionResult> ById(int id)
 	{
 		PostModel post = await _repo.GetById(id);

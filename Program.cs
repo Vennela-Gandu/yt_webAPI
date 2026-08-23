@@ -19,6 +19,7 @@ try
 	builder.Services.AddScoped<UserRepository>();
 	builder.Services.AddScoped<PostRepository>();
 	builder.Services.AddScoped<EquipmentRepository>();
+	builder.Services.AddScoped<AuthorRepository>();
 
 	// CORS (Allow Angular SSR)
 	builder.Services.AddCors(options =>

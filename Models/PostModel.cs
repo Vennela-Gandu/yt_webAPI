@@ -16,9 +16,26 @@
 
 
 		public DateTime? PublishedDate { get; set; }
+		public DateTime? UpdatedDate { get; set; }   // set when an already-published post is edited
+		public string? AuthorName { get; set; }
 		public int Views { get; set; }           // ✅ how many times the post has been opened
 		public int TotalCount { get; set; }
 	}
+	/// <summary>One row of the admin blog table (sp_Post_AdminList).</summary>
+	public class PostAdminDto
+	{
+		public int PostID { get; set; }
+		public string Title { get; set; }
+		public string? ShortDescription { get; set; }
+		public string? Keywords { get; set; }
+		public string? AuthorName { get; set; }
+		public DateTime? PublishedDate { get; set; }
+		public DateTime? UpdatedDate { get; set; }
+		public int Views { get; set; }
+		public string? Status { get; set; }      // Draft / Scheduled / Published
+		public string? Categories { get; set; }  // comma separated names
+	}
+
 	public class CategoryDto
 	{
 		public string Name { get; set; }

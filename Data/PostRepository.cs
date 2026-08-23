@@ -34,6 +34,7 @@ public class PostRepository
 		parameters.Add("@Description", post.Description);
 		parameters.Add("@Keywords", post.Keywords);
 		parameters.Add("@publishedDate", post.PublishedDate);
+		parameters.Add("@AuthorName", post.AuthorName);
 		parameters.Add("@CategoryIDs", categoryTable.AsTableValuedParameter("dbo.IntList"));
 		CommandType? commandType = CommandType.StoredProcedure;
 		return await con.ExecuteScalarAsync<int>("sp_Post_Insert", parameters, null, null, commandType);
@@ -56,12 +57,35 @@ public class PostRepository
 		parameters.Add("@Description", post.Description);
 		parameters.Add("@Keywords", post.Keywords);
 		parameters.Add("@publishedDate", post.PublishedDate);
+		parameters.Add("@AuthorName", post.AuthorName);
 		parameters.Add("@CategoryIDs", categoryTable.AsTableValuedParameter("dbo.IntList"));
 		CommandType? commandType = CommandType.StoredProcedure;
 		return await con.ExecuteScalarAsync<int>("sp_Post_Update", parameters, null, null, commandType);
 	}
 
-	public async Task<PagedPostResponse> GetByCategoryAsync(int page, int pageSize, string search, int? categoryId)
+	/// <summary>
+	/// Every post with its Status, for the admin table. Unlike
+	/// GetByCategoryAsync this does NOT hide scheduled posts — the admin has to
+	/// be able to open one before it goes live.
+	/// </summary>
+	public async Task<IEnumerable<PostAdminDto>> GetAdminListAsync()
+	{
+		using IDbConnection con = _db.CreateConnection();
+		return await con.QueryAsync<PostAdminDto>(
+			"sp_Post_AdminList", null, null, null, CommandType.StoredProcedure);
+	}
+
+	/// <summary>Removes a post and its category mappings. Returns false if it was already gone.</summary>
+	public async Task<bool> DeleteAsync(int postId)
+	{
+		using IDbConnection con = _db.CreateConnection();
+		return await con.ExecuteScalarAsync<int>(
+			"sp_Post_Delete",
+			new { PostID = postId },
+			null, null, CommandType.StoredProcedure) == 1;
+	}
+
+	public async Task<PagedPostResponse> GetByCategoryAsync(int page, int pageSize, string search, int? categoryId, string author = null)
 	{
 		using IDbConnection con = _db.CreateConnection();
 		var param = new
@@ -69,7 +93,8 @@ public class PostRepository
 			PageNumber = page,
 			PageSize = pageSize,
 			Search = (string.IsNullOrWhiteSpace(search) ? null : search),
-			CategoryID = categoryId
+			CategoryID = categoryId,
+			Author = (string.IsNullOrWhiteSpace(author) ? null : author)
 		};
 		CommandType? commandType = CommandType.StoredProcedure;
 		string json = await con.QuerySingleAsync<string>("sp_Post_ByCategory", param, null, null, commandType);

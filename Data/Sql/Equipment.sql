@@ -158,6 +158,9 @@ GO
 --    @PublishedOnly = 1 hides drafts/future posts (public site).
 --    Status: no date => Draft, future => Scheduled, else Published.
 -------------------------------------------------------------------------------
+-- SUPERSEDED: EquipmentAuthoring.sql owns the current definition of this
+-- procedure (it adds AuthorName, UpdatedDate and the @Author filter). If you
+-- re-run this script, re-run EquipmentAuthoring.sql afterwards.
 CREATE OR ALTER PROCEDURE dbo.sp_Equipment_List
     @PageNumber    INT = 1,
     @PageSize      INT = 50,

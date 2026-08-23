@@ -8,6 +8,8 @@ namespace YouTubeCreator.Models
 		public string Description { get; set; }
 		public string? Keywords { get; set; }
 		public DateTime? PublishedDate { get; set; }
+		public DateTime? UpdatedDate { get; set; }   // set when an already-published item is edited
+		public string? AuthorName { get; set; }
 		public string? Status { get; set; }              // Draft / Scheduled / Published (read-only, computed)
 		public string? CategoryIDs { get; set; }         // CSV of selected main + sub ids (write)
 		public List<EquipmentCategoryDto>? Categories { get; set; }  // attached categories (read)

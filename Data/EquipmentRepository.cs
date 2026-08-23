@@ -43,6 +43,7 @@ public class EquipmentRepository
 		parameters.Add("@Keywords", equipment.Keywords);
 		parameters.Add("@PublishedDate", equipment.PublishedDate);
 		parameters.Add("@CategoryIDs", BuildCategoryTable(equipment.CategoryIDs).AsTableValuedParameter("dbo.IntList"));
+		parameters.Add("@AuthorName", equipment.AuthorName);
 		return await con.ExecuteScalarAsync<int>("sp_Equipment_Insert", parameters, null, null, CommandType.StoredProcedure);
 	}
 
@@ -57,6 +58,7 @@ public class EquipmentRepository
 		parameters.Add("@Keywords", equipment.Keywords);
 		parameters.Add("@PublishedDate", equipment.PublishedDate);
 		parameters.Add("@CategoryIDs", BuildCategoryTable(equipment.CategoryIDs).AsTableValuedParameter("dbo.IntList"));
+		parameters.Add("@AuthorName", equipment.AuthorName);
 		return await con.ExecuteScalarAsync<int>("sp_Equipment_Update", parameters, null, null, CommandType.StoredProcedure);
 	}
 
@@ -72,7 +74,7 @@ public class EquipmentRepository
 		return await con.QueryAsync<EquipmentCategoryDto>("sp_EquipmentCategory_All", null, null, null, CommandType.StoredProcedure);
 	}
 
-	public async Task<PagedEquipmentResponse> GetListAsync(int page, int pageSize, string search, int? categoryId, bool publishedOnly)
+	public async Task<PagedEquipmentResponse> GetListAsync(int page, int pageSize, string search, int? categoryId, bool publishedOnly, string author = null)
 	{
 		using IDbConnection con = _db.CreateConnection();
 		var param = new
@@ -81,7 +83,8 @@ public class EquipmentRepository
 			PageSize = pageSize,
 			Search = (string.IsNullOrWhiteSpace(search) ? null : search),
 			CategoryID = categoryId,
-			PublishedOnly = publishedOnly
+			PublishedOnly = publishedOnly,
+			Author = (string.IsNullOrWhiteSpace(author) ? null : author)
 		};
 		string json = await con.QuerySingleAsync<string>("sp_Equipment_List", param, null, null, CommandType.StoredProcedure);
 		if (string.IsNullOrWhiteSpace(json))
