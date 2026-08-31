@@ -56,15 +56,13 @@ GO
 -- Seed the two names the editors used to hardcode, so existing dropdowns and
 -- any content already credited to them keep working.
 IF NOT EXISTS (SELECT 1 FROM dbo.Author WHERE Name = 'venkatesh')
-    INSERT dbo.Author (Name, Slug, Role, Experience, Bio)
-    VALUES ('venkatesh', 'venkatesh', 'Founder, YT Creator', NULL,
-            'Add a short profile for this author from the admin portal.');
+    INSERT dbo.Author (Name, Slug, Role)
+    VALUES ('venkatesh', 'venkatesh', 'Founder, YT Creator');
 GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Author WHERE Name = 'other')
-    INSERT dbo.Author (Name, Slug, Role, Experience, Bio)
-    VALUES ('other', 'other', 'Guest Contributor', NULL,
-            'Add a short profile for this author from the admin portal.');
+    INSERT dbo.Author (Name, Slug, Role)
+    VALUES ('other', 'other', 'Guest Contributor');
 GO
 
 -------------------------------------------------------------------------------

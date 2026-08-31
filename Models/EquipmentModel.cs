@@ -23,6 +23,16 @@ namespace YouTubeCreator.Models
 		public int? ParentCategoryID { get; set; }       // null => main category, else sub
 	}
 
+	/// <summary>One entry in the "related equipment" list under a guide.</summary>
+	public class EquipmentRelatedDto
+	{
+		public int EquipmentID { get; set; }
+		public string Title { get; set; }
+		public string? ShortDescription { get; set; }
+		public DateTime? PublishedDate { get; set; }
+		public int SharedCategories { get; set; }
+	}
+
 	public class PagedEquipmentResponse
 	{
 		public int TotalCount { get; set; }

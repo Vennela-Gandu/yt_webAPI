@@ -65,6 +65,13 @@ public class EquipmentController : ControllerBase
 		}
 	}
 
+	/// <summary>Related guides for the detail page, newest and closest first.</summary>
+	[HttpGet("related/{id:int}")]
+	public async Task<IActionResult> Related(int id, int top = 5)
+	{
+		return Ok(await _repo.GetRelatedAsync(id, top));
+	}
+
 	[HttpDelete("{id}")]
 	public async Task<IActionResult> Delete(int id)
 	{

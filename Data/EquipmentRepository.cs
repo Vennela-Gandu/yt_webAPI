@@ -68,6 +68,19 @@ public class EquipmentRepository
 		await con.ExecuteAsync("sp_Equipment_Delete", new { EquipmentID = equipmentId }, null, null, CommandType.StoredProcedure);
 	}
 
+	/// <summary>
+	/// Up to <paramref name="top"/> other guides sharing this one's categories,
+	/// most-related first. Mirrors PostRepository.GetRelatedPosts.
+	/// </summary>
+	public async Task<IEnumerable<EquipmentRelatedDto>> GetRelatedAsync(int equipmentId, int top = 5)
+	{
+		using IDbConnection con = _db.CreateConnection();
+		return await con.QueryAsync<EquipmentRelatedDto>(
+			"sp_Equipment_Related",
+			new { EquipmentID = equipmentId, Top = top },
+			null, null, CommandType.StoredProcedure);
+	}
+
 	public async Task<IEnumerable<EquipmentCategoryDto>> GetCategoriesAsync()
 	{
 		using IDbConnection con = _db.CreateConnection();
