@@ -35,6 +35,7 @@ public class PostRepository
 		parameters.Add("@Keywords", post.Keywords);
 		parameters.Add("@publishedDate", post.PublishedDate);
 		parameters.Add("@AuthorName", post.AuthorName);
+		parameters.Add("@FeaturedImage", post.FeaturedImage);
 		parameters.Add("@CategoryIDs", categoryTable.AsTableValuedParameter("dbo.IntList"));
 		CommandType? commandType = CommandType.StoredProcedure;
 		return await con.ExecuteScalarAsync<int>("sp_Post_Insert", parameters, null, null, commandType);
@@ -58,6 +59,7 @@ public class PostRepository
 		parameters.Add("@Keywords", post.Keywords);
 		parameters.Add("@publishedDate", post.PublishedDate);
 		parameters.Add("@AuthorName", post.AuthorName);
+		parameters.Add("@FeaturedImage", post.FeaturedImage);
 		parameters.Add("@CategoryIDs", categoryTable.AsTableValuedParameter("dbo.IntList"));
 		CommandType? commandType = CommandType.StoredProcedure;
 		return await con.ExecuteScalarAsync<int>("sp_Post_Update", parameters, null, null, commandType);

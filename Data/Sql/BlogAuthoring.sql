@@ -57,7 +57,9 @@ CREATE OR ALTER PROCEDURE [ytcreatordb].[sp_Post_Insert]
     @CategoryIDs      dbo.IntList READONLY,
     @publishedDate    DATETIME = NULL,
     @shortDescription NVARCHAR(500),
-    @AuthorName       NVARCHAR(100) = NULL
+    @AuthorName       NVARCHAR(100) = NULL,
+    -- Optional, so an article without a picture saves exactly as before.
+    @FeaturedImage    NVARCHAR(1000) = NULL
 )
 AS
 BEGIN
@@ -71,9 +73,9 @@ BEGIN
         SET @publishedDate = GETUTCDATE();
 
     INSERT INTO ytcreatordb.Post
-        (Title, Description, Keywords, PublishedDate, ShortDescription, AuthorName)
+        (Title, Description, Keywords, PublishedDate, ShortDescription, AuthorName, FeaturedImage)
     VALUES
-        (@Title, @Description, @Keywords, @publishedDate, @shortDescription, @AuthorName);
+        (@Title, @Description, @Keywords, @publishedDate, @shortDescription, @AuthorName, @FeaturedImage);
 
     SET @PostID = SCOPE_IDENTITY();
 
@@ -96,7 +98,8 @@ CREATE OR ALTER PROCEDURE [ytcreatordb].[sp_Post_Update]
     @CategoryIDs      dbo.IntList READONLY,
     @publishedDate    DATETIME = NULL,
     @shortDescription NVARCHAR(500),
-    @AuthorName       NVARCHAR(100) = NULL
+    @AuthorName       NVARCHAR(100) = NULL,
+    @FeaturedImage    NVARCHAR(1000) = NULL
 )
 AS
 BEGIN
@@ -121,6 +124,7 @@ BEGIN
            Keywords         = @Keywords,
            PublishedDate    = @publishedDate,
            AuthorName       = @AuthorName,
+           FeaturedImage    = @FeaturedImage,
            UpdatedDate      = CASE WHEN @WasPublished = 1 THEN GETUTCDATE() ELSE UpdatedDate END
      WHERE PostID = @PostID;
 
@@ -243,6 +247,7 @@ BEGIN
         p.PublishedDate,
         p.UpdatedDate,
         p.AuthorName,
+        p.FeaturedImage,
         CategoryIDs =
         (
             SELECT STRING_AGG(CAST(c.CategoryID AS NVARCHAR(10)), ',')

@@ -52,7 +52,9 @@ CREATE OR ALTER PROCEDURE dbo.sp_Equipment_Insert
     @Keywords         NVARCHAR(500),
     @PublishedDate    DATETIME,
     @CategoryIDs      dbo.IntList READONLY,
-    @AuthorName       NVARCHAR(100) = NULL
+    @AuthorName       NVARCHAR(100) = NULL,
+    -- Optional, so a guide without a picture saves exactly as before.
+    @FeaturedImage    NVARCHAR(1000) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -72,9 +74,9 @@ BEGIN
         SET @PublishedDate = GETUTCDATE();
 
     INSERT dbo.Equipment
-        (Title, ShortDescription, Description, Keywords, PublishedDate, AuthorName)
+        (Title, ShortDescription, Description, Keywords, PublishedDate, AuthorName, FeaturedImage)
     VALUES
-        (@Title, @ShortDescription, @Description, @Keywords, @PublishedDate, @AuthorName);
+        (@Title, @ShortDescription, @Description, @Keywords, @PublishedDate, @AuthorName, @FeaturedImage);
 
     DECLARE @EquipmentID INT = SCOPE_IDENTITY();
 
@@ -96,7 +98,8 @@ CREATE OR ALTER PROCEDURE dbo.sp_Equipment_Update
     @Keywords         NVARCHAR(500),
     @PublishedDate    DATETIME,
     @CategoryIDs      dbo.IntList READONLY,
-    @AuthorName       NVARCHAR(100) = NULL
+    @AuthorName       NVARCHAR(100) = NULL,
+    @FeaturedImage    NVARCHAR(1000) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -129,6 +132,7 @@ BEGIN
             Keywords         = @Keywords,
             PublishedDate    = @PublishedDate,
             AuthorName       = @AuthorName,
+            FeaturedImage    = @FeaturedImage,
             UpdatedDate      = CASE WHEN @WasPublished = 1 THEN GETUTCDATE() ELSE UpdatedDate END
     WHERE EquipmentID = @EquipmentID;
 
@@ -160,6 +164,7 @@ BEGIN
                 e.PublishedDate,
                 e.UpdatedDate,
                 e.AuthorName,
+                e.FeaturedImage,
                 JSON_QUERY((
                     SELECT c.CategoryID, c.Name, c.ParentCategoryID
                     FROM dbo.EquipmentCategories ec

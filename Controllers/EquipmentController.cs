@@ -8,10 +8,12 @@ using YouTubeCreator.Models;
 public class EquipmentController : ControllerBase
 {
 	private readonly EquipmentRepository _repo;
+	private readonly ReactionRepository _reactions;
 
-	public EquipmentController(EquipmentRepository repo)
+	public EquipmentController(EquipmentRepository repo, ReactionRepository reactions)
 	{
 		_repo = repo;
+		_reactions = reactions;
 	}
 
 	[HttpGet("categories")]
@@ -70,6 +72,40 @@ public class EquipmentController : ControllerBase
 	public async Task<IActionResult> Related(int id, int top = 5)
 	{
 		return Ok(await _repo.GetRelatedAsync(id, top));
+	}
+
+
+	// ---------------- REACTIONS ----------------
+	//
+	// Counts are shared: they are stored per visitor in the database, so
+	// every viewer sees the same totals. See Data/Sql/Reactions.sql.
+
+	[HttpGet("{id}/reactions")]
+	public async Task<IActionResult> GetReactions(int id)
+	{
+		return Ok(await _reactions.GetAsync("equipment", id));
+	}
+
+	[HttpPost("{id}/reaction")]
+	public async Task<IActionResult> SetReaction(int id, [FromBody] ReactionRequest request)
+	{
+		string type = request?.Type?.Trim().ToLowerInvariant();
+
+		// Anything else is a bad request rather than a silent no-op, so a
+		// caller sending the wrong value finds out.
+		if (type != null && type != "like" && type != "dislike")
+		{
+			return BadRequest(new { error = "type must be 'like', 'dislike', or omitted to withdraw a vote." });
+		}
+
+		// Empty means "withdraw", which the procedure represents as NULL.
+		if (type == "") type = null;
+
+		string visitor = VisitorKey.For(Request);
+
+		// The procedure returns the new totals, so the guide page can update
+		// without a second request.
+		return Ok(await _reactions.SetAsync("equipment", id, visitor, type));
 	}
 
 	[HttpDelete("{id}")]

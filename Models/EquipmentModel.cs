@@ -10,6 +10,8 @@ namespace YouTubeCreator.Models
 		public DateTime? PublishedDate { get; set; }
 		public DateTime? UpdatedDate { get; set; }   // set when an already-published item is edited
 		public string? AuthorName { get; set; }
+		// URL of the picture shown between the title and the body.
+		public string? FeaturedImage { get; set; }
 		public string? Status { get; set; }              // Draft / Scheduled / Published (read-only, computed)
 		public string? CategoryIDs { get; set; }         // CSV of selected main + sub ids (write)
 		public List<EquipmentCategoryDto>? Categories { get; set; }  // attached categories (read)

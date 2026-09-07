@@ -44,6 +44,7 @@ public class EquipmentRepository
 		parameters.Add("@PublishedDate", equipment.PublishedDate);
 		parameters.Add("@CategoryIDs", BuildCategoryTable(equipment.CategoryIDs).AsTableValuedParameter("dbo.IntList"));
 		parameters.Add("@AuthorName", equipment.AuthorName);
+		parameters.Add("@FeaturedImage", equipment.FeaturedImage);
 		return await con.ExecuteScalarAsync<int>("sp_Equipment_Insert", parameters, null, null, CommandType.StoredProcedure);
 	}
 
@@ -59,6 +60,7 @@ public class EquipmentRepository
 		parameters.Add("@PublishedDate", equipment.PublishedDate);
 		parameters.Add("@CategoryIDs", BuildCategoryTable(equipment.CategoryIDs).AsTableValuedParameter("dbo.IntList"));
 		parameters.Add("@AuthorName", equipment.AuthorName);
+		parameters.Add("@FeaturedImage", equipment.FeaturedImage);
 		return await con.ExecuteScalarAsync<int>("sp_Equipment_Update", parameters, null, null, CommandType.StoredProcedure);
 	}
 

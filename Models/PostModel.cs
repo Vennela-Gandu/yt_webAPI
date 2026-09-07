@@ -18,6 +18,9 @@
 		public DateTime? PublishedDate { get; set; }
 		public DateTime? UpdatedDate { get; set; }   // set when an already-published post is edited
 		public string? AuthorName { get; set; }
+		// URL of the picture shown between the title and the body, and used as
+		// the preview image when the article is shared. Null when none was set.
+		public string? FeaturedImage { get; set; }
 		public int Views { get; set; }           // ✅ how many times the post has been opened
 		public int TotalCount { get; set; }
 	}
