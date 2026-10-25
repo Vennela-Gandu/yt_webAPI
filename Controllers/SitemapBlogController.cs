@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using YouTubeCreator.Models;
+using YouTubeCreator.Services;
 
 public class SitemapBlogController : Controller
 {
@@ -30,9 +31,7 @@ public class SitemapBlogController : Controller
 		sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n\t\t\t\t\t\t\t<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">");
 		foreach (PostModel blog in blogs)
 		{
-			string slug = blog.Title.ToLower().Trim();
-			slug = Regex.Replace(slug, "[^a-z0-9]+", "-");
-			slug = Regex.Replace(slug, "^-+|-+$", "");
+			string slug = SiteSlug.From(blog.Title);
 			string lastMod = ((!blog.PublishedDate.HasValue) ? DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss+00:00") : blog.PublishedDate.Value.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss+00:00"));
 			StringBuilder stringBuilder = sb;
 			StringBuilder.AppendInterpolatedStringHandler handler = new StringBuilder.AppendInterpolatedStringHandler(159, 4, stringBuilder);
@@ -47,6 +46,29 @@ public class SitemapBlogController : Controller
 			handler.AppendLiteral("</lastmod>\r\n\t\t\t\t\t\t\t<changefreq>weekly</changefreq>\r\n\t\t\t\t\t\t\t<priority>0.9</priority>\r\n\t\t\t\t\t\t  </url>");
 			stringBuilder.Append(ref handler);
 		}
+
+		// Category pages (/blog/<category>), dated by their newest post. Only
+		// categories with a published post: an empty one is noindex, and a
+		// sitemap must not list a page that asks not to be indexed.
+		Dictionary<string, DateTime?> categories = new Dictionary<string, DateTime?>();
+		foreach (PostModel blog in blogs)
+		{
+			foreach (CategoryDto category in blog.CategoryNames ?? new List<CategoryDto>())
+			{
+				string slug = SiteSlug.From(category.Name);
+				if (!categories.TryGetValue(slug, out DateTime? newest)
+					|| newest == null || blog.PublishedDate > newest)
+				{
+					categories[slug] = blog.PublishedDate;
+				}
+			}
+		}
+		foreach (KeyValuePair<string, DateTime?> category in categories)
+		{
+			string lastMod = (category.Value ?? DateTime.UtcNow).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss+00:00");
+			sb.Append($"\r\n\t\t\t\t\t\t  <url>\r\n\t\t\t\t\t\t\t<loc>{baseUrl}/blog/{category.Key}</loc>\r\n\t\t\t\t\t\t\t<lastmod>{lastMod}</lastmod>\r\n\t\t\t\t\t\t\t<changefreq>weekly</changefreq>\r\n\t\t\t\t\t\t\t<priority>0.6</priority>\r\n\t\t\t\t\t\t  </url>");
+		}
+
 		sb.Append("</urlset>");
 		return Content(sb.ToString(), "application/xml", Encoding.UTF8);
 	}
