@@ -194,6 +194,8 @@ BEGIN
             p.UpdatedDate,
             p.AuthorName,
             p.ShortDescription,
+            -- The picture the blog list shows on each card.
+            p.FeaturedImage,
             CategoryNames =
             (
                 SELECT c.Name
@@ -220,7 +222,8 @@ BEGIN
             p.PublishedDate,
             p.UpdatedDate,
             p.AuthorName,
-            p.ShortDescription
+            p.ShortDescription,
+            p.FeaturedImage
         ORDER BY p.PostID DESC
         OFFSET @Offset ROWS
         FETCH NEXT @PageSize ROWS ONLY

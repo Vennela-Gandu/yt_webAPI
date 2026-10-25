@@ -23,6 +23,10 @@
                                  already promised this) instead of storing NULL.
         4. sp_Equipment_Update — takes @AuthorName and stamps UpdatedDate.
         5. sp_Equipment_ById / sp_Equipment_List — return the new fields.
+        6. Equipment.Rating      — the reviewer's 1–5 score, written by
+                                   Insert/Update and returned by ById; the
+                                   guide shows it and its Product/Review
+                                   JSON-LD publishes it. Safe to re-run.
 
     TIME ZONES: unchanged and already correct here — every comparison uses
     GETUTCDATE() and the stored value is a UTC instant. What was wrong was on
@@ -42,6 +46,13 @@ IF COL_LENGTH('dbo.Equipment', 'UpdatedDate') IS NULL
     ALTER TABLE dbo.Equipment ADD UpdatedDate DATETIME NULL;
 GO
 
+-- The reviewer's score for the product, 1–5 in half steps, shown on the guide
+-- and published as the Review's reviewRating. NULL while a guide is unrated.
+IF COL_LENGTH('dbo.Equipment', 'Rating') IS NULL
+    ALTER TABLE dbo.Equipment ADD Rating DECIMAL(2,1) NULL
+        CONSTRAINT CK_Equipment_Rating CHECK (Rating BETWEEN 1 AND 5);
+GO
+
 -------------------------------------------------------------------------------
 -- 2. Insert — no publish date means publish now
 -------------------------------------------------------------------------------
@@ -54,7 +65,9 @@ CREATE OR ALTER PROCEDURE dbo.sp_Equipment_Insert
     @CategoryIDs      dbo.IntList READONLY,
     @AuthorName       NVARCHAR(100) = NULL,
     -- Optional, so a guide without a picture saves exactly as before.
-    @FeaturedImage    NVARCHAR(1000) = NULL
+    @FeaturedImage    NVARCHAR(1000) = NULL,
+    -- Optional: a guide can be saved before it is rated.
+    @Rating           DECIMAL(2,1) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -74,9 +87,9 @@ BEGIN
         SET @PublishedDate = GETUTCDATE();
 
     INSERT dbo.Equipment
-        (Title, ShortDescription, Description, Keywords, PublishedDate, AuthorName, FeaturedImage)
+        (Title, ShortDescription, Description, Keywords, PublishedDate, AuthorName, FeaturedImage, Rating)
     VALUES
-        (@Title, @ShortDescription, @Description, @Keywords, @PublishedDate, @AuthorName, @FeaturedImage);
+        (@Title, @ShortDescription, @Description, @Keywords, @PublishedDate, @AuthorName, @FeaturedImage, @Rating);
 
     DECLARE @EquipmentID INT = SCOPE_IDENTITY();
 
@@ -99,7 +112,9 @@ CREATE OR ALTER PROCEDURE dbo.sp_Equipment_Update
     @PublishedDate    DATETIME,
     @CategoryIDs      dbo.IntList READONLY,
     @AuthorName       NVARCHAR(100) = NULL,
-    @FeaturedImage    NVARCHAR(1000) = NULL
+    @FeaturedImage    NVARCHAR(1000) = NULL,
+    -- Optional: a guide can be saved before it is rated.
+    @Rating           DECIMAL(2,1) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -133,6 +148,7 @@ BEGIN
             PublishedDate    = @PublishedDate,
             AuthorName       = @AuthorName,
             FeaturedImage    = @FeaturedImage,
+            Rating           = @Rating,
             UpdatedDate      = CASE WHEN @WasPublished = 1 THEN GETUTCDATE() ELSE UpdatedDate END
     WHERE EquipmentID = @EquipmentID;
 
@@ -165,6 +181,7 @@ BEGIN
                 e.UpdatedDate,
                 e.AuthorName,
                 e.FeaturedImage,
+                e.Rating,
                 JSON_QUERY((
                     SELECT c.CategoryID, c.Name, c.ParentCategoryID
                     FROM dbo.EquipmentCategories ec

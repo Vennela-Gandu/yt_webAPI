@@ -41,6 +41,12 @@ public class EquipmentController : ControllerBase
 	[HttpPost("add")]
 	public async Task<IActionResult> Add(EquipmentModel equipment)
 	{
+		string ratingError = RatingError(equipment.Rating);
+		if (ratingError != null)
+		{
+			return BadRequest(new { error = ratingError });
+		}
+
 		try
 		{
 			int id = await _repo.AddAsync(equipment);
@@ -56,6 +62,12 @@ public class EquipmentController : ControllerBase
 	[HttpPut("edit")]
 	public async Task<IActionResult> Edit(EquipmentModel equipment)
 	{
+		string ratingError = RatingError(equipment.Rating);
+		if (ratingError != null)
+		{
+			return BadRequest(new { error = ratingError });
+		}
+
 		try
 		{
 			await _repo.UpdateAsync(equipment);
@@ -65,6 +77,24 @@ public class EquipmentController : ControllerBase
 		{
 			return BadRequest(new { error = ex.Message });
 		}
+	}
+
+	/// <summary>
+	/// A rating is optional; when given it must be 1–5 in half steps, the
+	/// same rule the Equipment.Rating column enforces. Checked here so the
+	/// editor gets a readable message rather than the database's.
+	/// </summary>
+	private static string RatingError(decimal? rating)
+	{
+		if (rating == null)
+		{
+			return null;
+		}
+		if (rating < 1 || rating > 5 || rating * 2 != Math.Floor(rating.Value * 2))
+		{
+			return "The rating must be between 1 and 5, in steps of 0.5.";
+		}
+		return null;
 	}
 
 	/// <summary>Related guides for the detail page, newest and closest first.</summary>

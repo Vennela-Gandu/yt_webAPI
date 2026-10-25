@@ -167,11 +167,23 @@ public class PostController : ControllerBase
 		return Ok(new { url });
 	}
 
+	/// <summary>
+	/// One post. publishedOnly is for the public article page: a scheduled post
+	/// is then answered as not found until its time, the same rule the public
+	/// list applies. The admin editor leaves it off, since it has to open a
+	/// post before it goes live.
+	/// </summary>
 	[HttpGet("{id:int}")]
-	public async Task<IActionResult> ById(int id)
+	public async Task<IActionResult> ById(int id, bool publishedOnly = false)
 	{
 		PostModel post = await _repo.GetById(id);
 		if (post == null)
+		{
+			return NotFound();
+		}
+
+		// PublishedDate is stored in UTC (see Data/Sql/BlogAuthoring.sql).
+		if (publishedOnly && post.PublishedDate > DateTime.UtcNow)
 		{
 			return NotFound();
 		}

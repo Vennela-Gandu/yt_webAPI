@@ -12,6 +12,8 @@ namespace YouTubeCreator.Models
 		public string? AuthorName { get; set; }
 		// URL of the picture shown between the title and the body.
 		public string? FeaturedImage { get; set; }
+		// The reviewer's score, 1–5 in half steps; null while the guide is unrated.
+		public decimal? Rating { get; set; }
 		public string? Status { get; set; }              // Draft / Scheduled / Published (read-only, computed)
 		public string? CategoryIDs { get; set; }         // CSV of selected main + sub ids (write)
 		public List<EquipmentCategoryDto>? Categories { get; set; }  // attached categories (read)
