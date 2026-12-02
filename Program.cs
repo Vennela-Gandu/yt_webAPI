@@ -1,5 +1,7 @@
 using System;
 using System.Reflection;
+using System.Threading.RateLimiting;
+using YouTubeCreator.Services.ContentResearch;
 using YouTubeCreator.Services;
 
 try
@@ -13,6 +15,29 @@ try
 	builder.Services.AddHttpClient();
 
 	builder.Services.AddScoped<IContentGenerationService, ContentGenerationService>();
+
+	// Content Ideas research tools: web research is slow and paid, so results are
+	// cached briefly and each visitor is limited to a few runs a minute.
+	builder.Services.AddMemoryCache();
+	builder.Services.AddScoped<IChannelReader, ChannelReader>();
+	builder.Services.AddScoped<IContentResearchService, ContentResearchService>();
+	builder.Services.AddRateLimiter(options =>
+	{
+		options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+		options.AddPolicy("content-research", http =>
+			RateLimitPartition.GetFixedWindowLimiter(
+				http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+				_ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+		options.OnRejected = async (ctx, token) =>
+		{
+			ctx.HttpContext.Response.Headers.RetryAfter = "60";
+			await ctx.HttpContext.Response.WriteAsJsonAsync(new
+			{
+				success = false,
+				message = "You have run several searches in a short time. Please wait a minute and try again."
+			}, token);
+		};
+	});
 
 	// DB
 	builder.Services.AddSingleton<DbConnectionFactory>();
@@ -66,6 +91,8 @@ try
 	app.UseRouting();
 
 	app.UseCors("AllowFrontend");
+
+	app.UseRateLimiter();
 
 	app.UseAuthorization();
 
