@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using System.Threading.RateLimiting;
 using YouTubeCreator.Services;
 
 try
@@ -13,6 +14,31 @@ try
 	builder.Services.AddHttpClient();
 
 	builder.Services.AddScoped<IContentGenerationService, ContentGenerationService>();
+	builder.Services.AddScoped<ICaptionGenerationService, CaptionGenerationService>();
+
+	// Per-IP request limits for the AI caption endpoints (each generate call can make up to six AI calls).
+	builder.Services.AddRateLimiter(options =>
+	{
+		options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+		options.OnRejected = async (context, token) =>
+		{
+			context.HttpContext.Response.Headers.RetryAfter = "60";
+			await context.HttpContext.Response.WriteAsJsonAsync(new
+			{
+				success = false,
+				error = "Too many requests",
+				message = "You have made too many requests. Please wait a minute and try again."
+			}, token);
+		};
+		options.AddPolicy(YouTubeCreator.Controllers.CaptionController.GeneratePolicy, context =>
+			RateLimitPartition.GetFixedWindowLimiter(
+				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+				_ => new FixedWindowRateLimiterOptions { PermitLimit = 8, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+		options.AddPolicy(YouTubeCreator.Controllers.CaptionController.RegeneratePolicy, context =>
+			RateLimitPartition.GetFixedWindowLimiter(
+				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+				_ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+	});
 
 	// DB
 	builder.Services.AddSingleton<DbConnectionFactory>();
@@ -66,6 +92,8 @@ try
 	app.UseRouting();
 
 	app.UseCors("AllowFrontend");
+
+	app.UseRateLimiter();
 
 	app.UseAuthorization();
 
