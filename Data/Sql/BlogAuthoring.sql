@@ -224,7 +224,9 @@ BEGIN
             p.AuthorName,
             p.ShortDescription,
             p.FeaturedImage
-        ORDER BY p.PostID DESC
+        -- Newest PUBLISHED first (scheduled posts take their go-live time, not
+        -- the order they were added); PostID only breaks ties.
+        ORDER BY p.PublishedDate DESC, p.PostID DESC
         OFFSET @Offset ROWS
         FETCH NEXT @PageSize ROWS ONLY
         FOR JSON PATH
@@ -274,9 +276,12 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
+    -- PublishedDate is selected because SELECT DISTINCT requires every ORDER BY
+    -- column in the select list; it is unique per post, so DISTINCT is unchanged.
     SELECT DISTINCT TOP 5
         p.PostID,
-        p.Title
+        p.Title,
+        p.PublishedDate
     FROM ytcreatordb.Post p
     INNER JOIN ytcreatordb.PostCategory pc ON p.PostID = pc.PostID
     WHERE pc.CategoryID IN
@@ -287,7 +292,8 @@ BEGIN
           )
       AND p.PostID <> @PostID
       AND p.PublishedDate <= GETUTCDATE()
-    ORDER BY p.PostID DESC;
+    -- Newest published first; PostID only breaks ties.
+    ORDER BY p.PublishedDate DESC, p.PostID DESC;
 END
 GO
 
