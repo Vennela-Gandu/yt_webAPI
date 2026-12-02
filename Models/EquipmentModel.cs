@@ -35,6 +35,8 @@ namespace YouTubeCreator.Models
 		public string? ShortDescription { get; set; }
 		public DateTime? PublishedDate { get; set; }
 		public int SharedCategories { get; set; }
+		/// <summary>Genuinely related (shared specific sub category or same brand) — may be shown as "Try this".</summary>
+		public bool IsCloseMatch { get; set; }
 	}
 
 	public class PagedEquipmentResponse
