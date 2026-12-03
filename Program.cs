@@ -15,28 +15,49 @@ try
 	builder.Services.AddHttpClient();
 
 	builder.Services.AddScoped<IContentGenerationService, ContentGenerationService>();
+	builder.Services.AddScoped<ICaptionGenerationService, CaptionGenerationService>();
 
 	// Content Ideas research tools: web research is slow and paid, so results are
-	// cached briefly and each visitor is limited to a few runs a minute.
+	// cached briefly.
 	builder.Services.AddMemoryCache();
 	builder.Services.AddScoped<IChannelReader, ChannelReader>();
 	builder.Services.AddScoped<IContentResearchService, ContentResearchService>();
+
+	// Per-IP request limits for the paid AI endpoints. One AddRateLimiter call:
+	// OnRejected is a single setting, so the message is chosen by policy.
 	builder.Services.AddRateLimiter(options =>
 	{
 		options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-		options.AddPolicy("content-research", http =>
-			RateLimitPartition.GetFixedWindowLimiter(
-				http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-				_ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
-		options.OnRejected = async (ctx, token) =>
+		options.OnRejected = async (context, token) =>
 		{
-			ctx.HttpContext.Response.Headers.RetryAfter = "60";
-			await ctx.HttpContext.Response.WriteAsJsonAsync(new
+			var policy = context.HttpContext.GetEndpoint()?.Metadata
+				.GetMetadata<Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute>()?.PolicyName;
+			context.HttpContext.Response.Headers.RetryAfter = "60";
+			await context.HttpContext.Response.WriteAsJsonAsync(new
 			{
 				success = false,
-				message = "You have run several searches in a short time. Please wait a minute and try again."
+				error = "Too many requests",
+				message = policy == "content-research"
+					? "You have run several searches in a short time. Please wait a minute and try again."
+					: "You have made too many requests. Please wait a minute and try again."
 			}, token);
 		};
+
+		// Caption generator: each generate call can make up to six AI calls.
+		options.AddPolicy(YouTubeCreator.Controllers.CaptionController.GeneratePolicy, context =>
+			RateLimitPartition.GetFixedWindowLimiter(
+				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+				_ => new FixedWindowRateLimiterOptions { PermitLimit = 8, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+		options.AddPolicy(YouTubeCreator.Controllers.CaptionController.RegeneratePolicy, context =>
+			RateLimitPartition.GetFixedWindowLimiter(
+				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+				_ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+		// Content Ideas: a few research runs a minute per visitor.
+		options.AddPolicy("content-research", context =>
+			RateLimitPartition.GetFixedWindowLimiter(
+				context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+				_ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 	});
 
 	// DB
