@@ -67,6 +67,7 @@ try
 	builder.Services.AddScoped<EquipmentRepository>();
 	builder.Services.AddScoped<AuthorRepository>();
 	builder.Services.AddScoped<ReactionRepository>();
+	builder.Services.AddScoped<RedirectRepository>();
 
 	// CORS (Allow Angular SSR)
 	builder.Services.AddCors(options =>
