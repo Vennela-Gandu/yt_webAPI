@@ -47,6 +47,8 @@
 	{
 		public int CategoryID { get; set; }
 		public string Name { get; set; }
+		/// <summary>Published posts in the category (see Data/Sql/CategoryPostCount.sql).</summary>
+		public int PostCount { get; set; }
 	}
 	public class PagedPostResponse
 	{
